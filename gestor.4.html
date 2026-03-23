@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATVFLIX PRO - MASTER V48 INTEGRAL</title>
+
+<style>
+*{box-sizing:border-box;}
+body{ font-family: system-ui, -apple-system, Arial, sans-serif; margin:0; background:linear-gradient(180deg,#0f172a,#020617); color:white; }
+header{ background:linear-gradient(90deg,#2563eb,#1d4ed8); padding:18px; text-align:center; font-size:20px; font-weight:600; box-shadow:0 4px 15px rgba(0,0,0,0.4); }
+section{ padding:14px; max-width:1000px; margin:auto; margin-bottom:70px; }
+.card{ background:#020617; padding:14px; margin-bottom:14px; border-radius:12px; border:1px solid #1e293b; }
+h3{ margin-top:0; border-bottom:1px solid #1e293b; padding-bottom:6px; margin-bottom: 10px; font-size: 14px; color: #3b82f6; text-transform: uppercase;}
+button{ padding:8px 10px; margin:2px; border:none; border-radius:8px; font-size:11px; cursor:pointer; font-weight: 600; transition: 0.2s; text-transform: uppercase; }
+
+/* PALETA DE CORES INTEGRAL */
+.add{background:#22c55e;color:white}
+.edit{background:#f59e0b;color:white; border: 1px solid #fff;} 
+.delete{background:#ef4444;color:white; border: 1px solid #fff;} 
+.info{background:#3b82f6;color:white; border: 1px solid #fff;} 
+.expired{background:#7f1d1d;color:white;} 
+.recover{background:#06b6d4;color:white; border: 1px solid #fff;}
+.receipt{background:#ffffff; color:#020617; border: 1px solid #000;}
+.renew{background:#16a34a;color:white}
+.backup{background:#6366f1;color:white}
+.billing{background:#a855f7;color:white}
+.welcome{background:#ec4899;color:white}
+.reseller{background:#facc15;color:#020617}
+
+.stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
+.stats div{ background:#0f172a; padding:10px; border-radius:10px; text-align:center; font-size: 11px; cursor: pointer; border: 1px solid #1e293b; }
+.stats span{ display:block; font-size:18px; font-weight:bold; }
+
+/* LISTA RÁPIDA DASHBOARD */
+.item-venc-dash { background: #0f172a; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #facc15; border: 1px solid #1e293b;}
+
+/* GRÁFICO */
+#srv-grafico { margin-top: 15px; display: flex; flex-direction: column; gap: 8px; }
+.srv-bar-cont { background: #1e293b; border-radius: 20px; height: 18px; position: relative; overflow: hidden; }
+.srv-bar-fill { background: linear-gradient(90deg, #3b82f6, #60a5fa); height: 100%; transition: 0.8s; width: 0; }
+
+#modalInfo { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e293b; padding: 20px; border-radius: 15px; border: 2px solid #3b82f6; z-index: 1000; width: 90%; max-width: 400px; display: none; }
+#modalInfo p { background: #020617; padding: 10px; border-radius: 8px; cursor: pointer; border: 1px solid #334155; margin: 5px 0;}
+.overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; z-index: 999; }
+
+.bottomMenu{ position:fixed; bottom:0; left:0; right:0; background:#020617; display:flex; border-top:1px solid #1e293b; z-index: 100; }
+.bottomMenu button{ flex:1; padding:12px; background:none; color:white; border:none; font-size: 10px; }
+table{ width:100%; border-collapse:collapse; margin-top:10px; font-size: 10px;}
+td, th{ border-bottom:1px solid #1e293b; padding:8px; text-align: left; }
+input, select { width: 100%; padding: 10px; margin: 4px 0; background: #020617; border: 1px solid #1e293b; color: white; border-radius: 8px; }
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<header>ATVFLIX PRO - MASTER V48</header>
+
+<div class="overlay" id="overlay" onclick="fecharModal()"></div>
+<div id="modalInfo"></div>
+
+<section id="sec-dashboard">
+    <div class="card">
+        <h3>Resumo & Status</h3>
+        <div class="stats">
+            <div onclick="filtrarClientes('todos')">Total <span id="dash-total">0</span></div>
+            <div onclick="filtrarClientes('ativos')">Ativos <span id="dash-ativos" style="color:#22c55e">0</span></div>
+            <div onclick="filtrarClientes('inativos')">Inativos <span id="dash-inativos" style="color:#ef4444">0</span></div>
+            <div onclick="filtrarClientes('hoje')">Vence Hoje <span id="dash-hoje" style="color:#facc15">0</span></div>
+            <div style="border: 1px solid #22c55e; grid-column: span 2;">Receita Prevista <span id="dash-valor" style="color:#22c55e">R$ 0,00</span></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>🚨 Vencendo Hoje</h3>
+        <div id="lista-vencendo-hoje"></div>
+    </div>
+
+    <div class="card">
+        <h3>📈 Distribuição por Servidor</h3>
+        <div id="srv-grafico"></div>
+    </div>
+
+    <div class="card">
+        <h3>Ferramentas de Sistema</h3>
+        <button class="backup" onclick="exportarBackup()">Exportar Backup</button>
+        <button class="reseller" onclick="enviarTabelaRevenda()">📊 Tabela Revenda</button>
+        <input type="file" id="importFile" onchange="importarBackup()" hidden>
+        <button class="backup" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+    </div>
+</section>
+
+<section id="sec-clientes" class="hidden">
+    <div class="card">
+        <h3>Gestão de Clientes</h3>
+        <input id="in-nome" placeholder="Nome">
+        <input id="in-zap" placeholder="WhatsApp (55...)">
+        <input id="in-user" placeholder="Login">
+        <input id="in-pass" placeholder="Senha">
+        <select id="sel-servidor"></select>
+        <select id="sel-plano"></select>
+        <input id="in-venc" type="date">
+        <button class="add" style="width:100%" onclick="addCliente()">+ Cadastrar Cliente</button>
+        <input type="text" id="buscaInput" placeholder="🔍 Buscar cliente..." onkeyup="buscarNaTabela()">
+        <table>
+            <thead><tr><th>ST</th><th>Nome</th><th>Venc</th><th>Ações Completas</th></tr></thead>
+            <tbody id="lista-clientes"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="sec-servidores" class="hidden">
+    <div class="card">
+        <h3>Servidores</h3>
+        <input id="srv-nome" placeholder="Nome do Servidor">
+        <input id="srv-link" placeholder="Link do Painel">
+        <input id="srv-user" placeholder="Login">
+        <input id="srv-pass" placeholder="Senha">
+        <button class="add" onclick="addServidor()">Salvar Servidor</button>
+        <table>
+            <thead><tr><th>Servidor</th><th>Ações</th></tr></thead>
+            <tbody id="tabela-servidores"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="sec-planos" class="hidden">
+    <div class="card">
+        <h3>Planos</h3>
+        <input id="pl-nome" placeholder="Nome do Plano">
+        <input id="pl-valor" placeholder="Valor R$">
+        <input id="pl-conex" placeholder="Conexões">
+        <button class="add" onclick="addPlano()">Salvar Plano</button>
+        <table>
+            <thead><tr><th>Plano</th><th>R$</th><th>Ações</th></tr></thead>
+            <tbody id="tabela-planos"></tbody>
+        </table>
+    </div>
+</section>
+
+<div class="bottomMenu">
+    <button onclick="irPara('sec-dashboard')">Início</button>
+    <button onclick="irPara('sec-clientes')">Clientes</button>
+    <button onclick="irPara('sec-servidores')">Servidores</button>
+    <button onclick="irPara('sec-planos')">Planos</button>
+</div>
+
+<script>
+let clientes = JSON.parse(localStorage.getItem("v48_clientes")||"[]");
+let servidores = JSON.parse(localStorage.getItem("v48_servidores")||"[]");
+let planos = JSON.parse(localStorage.getItem("v48_planos")||"[]");
+
+function salvar(){ 
+    localStorage.setItem("v48_clientes", JSON.stringify(clientes)); 
+    localStorage.setItem("v48_servidores", JSON.stringify(servidores)); 
+    localStorage.setItem("v48_planos", JSON.stringify(planos)); 
+    dashboard();
+}
+
+function irPara(id){
+    document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+    if(id === 'sec-clientes') renderClientes();
+    if(id === 'sec-servidores') renderServidores();
+    if(id === 'sec-planos') renderPlanos();
+    dashboard();
+}
+
+function dashboard(){
+    let hoje = new Date(); hoje.setHours(0,0,0,0);
+    let at=0, ina=0, vH=0, totalRAtivos=0;
+    let contSrv = {};
+    let listHoje = document.getElementById("lista-vencendo-hoje");
+    listHoje.innerHTML = "";
+
+    clientes.forEach((c, i) => {
+        let dv = new Date(c.venc + "T12:00:00"); dv.setHours(0,0,0,0);
+        let sName = servidores[c.servidor]?.nome || "---";
+        if(dv >= hoje){ at++; let p = planos[c.plano]; if(p) totalRAtivos += parseFloat(p.valor || 0); contSrv[sName] = (contSrv[sName] || 0) + 1; } else { ina++; }
+        
+        if(dv.getTime() === hoje.getTime()){
+            vH++;
+            listHoje.innerHTML += `<div class="item-venc-dash">
+                <b>👤 ${c.nome}</b> (${sName})<br>
+                <button class="billing" onclick="msg(2,${i})">⌛ Cobrar</button>
+                <button class="expired" onclick="msg(3,${i})">🚫 Corte</button>
+                <button class="renew" onclick="renovar30(${i})">🔄 Renovar</button>
+                <button class="info" onclick="infoCliente(${i})">ℹ️ Info</button>
+                <button class="delete" onclick="clientes.splice(${i},1);salvar();">X Excluir</button>
+            </div>`;
+        }
+    });
+
+    document.getElementById("dash-total").innerText = clientes.length;
+    document.getElementById("dash-ativos").innerText = at;
+    document.getElementById("dash-inativos").innerText = ina;
+    document.getElementById("dash-hoje").innerText = vH;
+    document.getElementById("dash-valor").innerText = "R$ " + totalRAtivos.toFixed(2);
+    if(vH===0) listHoje.innerHTML = "<small>Ninguém vence hoje.</small>";
+
+    let hGraf = "";
+    for(let s in contSrv){
+        let perc = (contSrv[s] / (at || 1)) * 100;
+        hGraf += `<div><small>${s} (${contSrv[s]})</small><div class="srv-bar-cont"><div class="srv-bar-fill" style="width:${perc}%"></div></div></div>`;
+    }
+    document.getElementById("srv-grafico").innerHTML = hGraf || "<small>Sem dados.</small>";
+}
+
+function renderClientes(f="todos"){
+    let tb = document.getElementById("lista-clientes"); tb.innerHTML = "";
+    let hoje = new Date(); hoje.setHours(0,0,0,0);
+    clientes.forEach((c,i)=>{
+        let dv = new Date(c.venc + "T12:00:00"); dv.setHours(0,0,0,0);
+        if(f==='ativos' && dv < hoje) return;
+        if(f==='inativos' && dv >= hoje) return;
+        tb.innerHTML += `<tr>
+            <td>${dv<hoje?'🔴':'🟢'}</td>
+            <td><b>${c.nome}</b></td>
+            <td>${c.venc}</td>
+            <td style="white-space:nowrap">
+                <button class="welcome" onclick="msg(1,${i})">👋</button>
+                <button class="billing" onclick="msg(2,${i})">⌛</button>
+                <button class="expired" onclick="msg(3,${i})">🚫</button>
+                <button class="receipt" onclick="msg(4,${i})">📑</button>
+                <button class="recover" onclick="msg(5,${i})">♻️</button>
+                <button class="renew" onclick="renovar30(${i})">🔄</button>
+                <button class="info" onclick="infoCliente(${i})">ℹ️</button>
+                <button class="edit" onclick="editCli(${i})">✎</button>
+                <button class="delete" onclick="clientes.splice(${i},1);salvar();renderClientes()">X</button>
+            </td>
+        </tr>`;
+    });
+    atualizarSelects();
+}
+
+function infoCliente(i) {
+    let c = clientes[i]; let srv = servidores[c.servidor] || {nome: "---", link: "---"};
+    document.getElementById("modalInfo").innerHTML = `<h3>COPIAR DADOS</h3>
+        <p onclick="copiarTexto('${c.user}')"><b>User:</b> ${c.user}</p>
+        <p onclick="copiarTexto('${c.senha}')"><b>Senha:</b> ${c.senha}</p>
+        <p onclick="copiarTexto('${srv.link}')"><b>URL:</b> ${srv.link}</p>
+        <button class="delete" style="width:100%" onclick="fecharModal()">FECHAR</button>`;
+    overlay.style.display="block"; modalInfo.style.display="block";
+}
+function copiarTexto(t){ navigator.clipboard.writeText(t); alert("Copiado!"); }
+function fecharModal(){ overlay.style.display="none"; modalInfo.style.display="none"; }
+
+function msg(t,i){
+    let c = clientes[i]; 
+    let s = servidores[c.servidor]||{link:''}; 
+    let p = planos[c.plano]||{valor:'0.00', nome: 'Plano Padrão'};
+    let pix = "andrepsx2019@gmail.com"; // Altere sua chave PIX aqui
+    
+    let textos = [ "",
+        // 1. BOAS VINDAS
+        `*BEM-VINDO À ATVFLIX!* 🚀\n\nOlá ${c.nome}, seu acesso foi liberado!\n👤 User: ${c.user}\n🔑 Pass: ${c.senha}\n🔗 Link: ${s.link}\n\nObrigado pela preferência!`,
+        
+        // 2. COBRANÇA DETALHADA (NOVO)
+        `*AVISO DE RENOVAÇÃO* ⌛\n\nOlá *${c.nome}*, seu acesso vence dia *${c.venc}*.\n\n📋 *DETALHES DO PLANO:*\n📦 Pacote: ${p.nome}\n💰 Valor: R$ ${p.valor}\n\n💳 *PAGAMENTO VIA PIX:*\n🔑 Chave: ${pix}\n\n⚠️ *IMPORTANTE:* Após realizar o Pix, você deve *ENVIAR O COMPROVANTE* aqui no WhatsApp agora mesmo para que sua renovação seja processada e seu acesso continue ativo imediatamente!`,
+        
+        // 3. EXPIRADO/CORTE (NOVO)
+        `*ACESSO SUSPENSO* 🚫\n\nOlá *${c.nome}*, seu plano expirou e o sinal foi cortado.\n\n✅ *REATIVE AGORA:*\n💰 Valor: R$ ${p.valor}\n🔑 PIX: ${pix}\n\n⚠️ *ATENÇÃO:* Para o sinal voltar na hora, é obrigatório *ENVIAR O COMPROVANTE* logo após o pagamento!`,
+        
+        // 4. COMPROVANTE RECEBIDO
+        `*RENOVAÇÃO CONCLUÍDA* ✅\n\nObrigado ${c.nome}! Comprovante recebido. Seu acesso foi renovado com sucesso! 🍿`,
+        
+        // 5. RECUPERAÇÃO
+        `*OFERTA ESPECIAL* ❤️\n\nSentimos sua falta! Volte a usar nossos serviços hoje e ganhe um desconto especial. Responda aqui!`
+    ];
+    window.open(`https://wa.me/${c.whatsapp}?text=${encodeURIComponent(textos[t])}`);
+}
+
+function renovar30(i){
+    let d = new Date(clientes[i].venc + "T12:00:00"); d.setDate(d.getDate() + 30);
+    clientes[i].venc = d.toISOString().split('T')[0]; salvar(); renderClientes(); alert("Renovado!");
+}
+
+function addCliente(){ clientes.push({nome:document.getElementById("in-nome").value, whatsapp:document.getElementById("in-zap").value, user:document.getElementById("in-user").value, senha:document.getElementById("in-pass").value, servidor:document.getElementById("sel-servidor").value, plano:document.getElementById("sel-plano").value, venc:document.getElementById("in-venc").value}); salvar(); renderClientes(); }
+function editCli(i){ let n=prompt("Nome:",clientes[i].nome); if(n){clientes[i].nome=n; clientes[i].venc=prompt("Vencimento:",clientes[i].venc); salvar(); renderClientes();}}
+
+function renderServidores(){
+    let tb = document.getElementById("tabela-servidores"); tb.innerHTML = "";
+    servidores.forEach((s,i)=> tb.innerHTML+=`<tr><td>${s.nome}</td><td>
+        <button class="info" onclick="alert('User: ${s.user}\\nPass: ${s.pass}')">ℹ️</button>
+        <button class="edit" onclick="editServidor(${i})">✎</button>
+        <button class="delete" onclick="servidores.splice(${i},1);salvar();renderServidores()">X</button>
+    </td></tr>`);
+    atualizarSelects();
+}
+function addServidor(){ servidores.push({nome:document.getElementById("srv-nome").value, link:document.getElementById("srv-link").value, user:document.getElementById("srv-user").value, pass:document.getElementById("srv-pass").value}); salvar(); renderServidores(); }
+function editServidor(i){ let n=prompt("Nome:",servidores[i].nome); if(n){servidores[i].nome=n; salvar(); renderServidores();}}
+
+function renderPlanos(){
+    let tb = document.getElementById("tabela-planos"); tb.innerHTML = "";
+    planos.forEach((p,i)=> tb.innerHTML+=`<tr><td>${p.nome}</td><td>${p.valor}</td><td>
+        <button class="info" onclick="alert('Conexões: ${p.conex}')">ℹ️</button>
+        <button class="edit" onclick="editPlano(${i})">✎</button>
+        <button class="delete" onclick="planos.splice(${i},1);salvar();renderPlanos()">X</button>
+    </td></tr>`);
+    atualizarSelects();
+}
+function addPlano(){ planos.push({nome:document.getElementById("pl-nome").value, valor:document.getElementById("pl-valor").value, conex:document.getElementById("pl-conex").value}); salvar(); renderPlanos(); }
+function editPlano(i){ let n=prompt("Nome:",planos[i].nome); if(n){planos[i].nome=n; planos[i].valor=prompt("R$:",planos[i].valor); salvar(); renderPlanos();}}
+
+function atualizarSelects(){
+    let s = document.getElementById("sel-servidor"); let p = document.getElementById("sel-plano");
+    if(!s||!p)return; s.innerHTML=""; p.innerHTML="";
+    servidores.forEach((srv,i)=> s.innerHTML+=`<option value="${i}">${srv.nome}</option>`);
+    planos.forEach((pl,i)=> p.innerHTML+=`<option value="${i}">${pl.nome}</option>`);
+}
+
+function exportarBackup(){ let b=new Blob([JSON.stringify({clientes,servidores,planos})],{type:"application/json"}); let a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="backup.json"; a.click(); }
+function importarBackup(){ let f=document.getElementById("importFile").files[0]; let r=new FileReader(); r.onload=()=>{let d=JSON.parse(r.result); clientes=d.clientes; servidores=d.servidores; planos=d.planos; salvar(); location.reload();}; r.readAsText(f);}
+function buscarNaTabela() { let input = document.getElementById("buscaInput").value.toLowerCase(); let rows = document.getElementById("lista-clientes").rows; for (let row of rows) row.style.display = row.cells[1].innerText.toLowerCase().includes(input) ? "" : "none"; }
+function filtrarClientes(t){ irPara('sec-clientes'); renderClientes(t); }
+function enviarTabelaRevenda() { let zap = prompt("WhatsApp:"); if(zap) window.open(`https://wa.me/${zap}?text=*TABELA%20ATVFLIX*`); }
+
+irPara('sec-dashboard');
+</script>
+</body>
+</html>
